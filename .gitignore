@@ -1,0 +1,31 @@
+# Build logs and temporary files
+*.log
+*.tmp
+/tmp/
+
+# Upstream source tarballs & accidental host extractions
+*.tar.gz
+*.tgz
+*.zip
+mongo-c-driver-*/
+libmicrohttpd-*/
+mosquitto-*/
+fiware-orion*/
+orion-src/
+BUILD_RELEASE/
+BUILD_DEBUG/
+
+# Environment & local overrides
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
