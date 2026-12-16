@@ -3,7 +3,10 @@
 The official Orion and Orion-LD images are x86 only. Instead of building them
 for ARM, the Pi runs the x86 images through QEMU emulation. MongoDB runs natively.
 
-Untested on a real Pi. Each step has a check; stop at the first check that fails.
+Tested completely on a real Raspberry Pi 4 and works well: newdata,
+updatedata, subscribe and webhooks all work for both Orion-LD and Orion v2.
+This runbook is specifically for the Pi 4; on a Pi 5 the setup is
+straightforward. Each step has a check; stop at the first check that fails.
 
 ## 1. Check the OS is 64-bit
 
@@ -38,7 +41,7 @@ every reboot:
 
 ## 4. Start the stack
 
-Copy `docker-compose.yml` to a folder on the Pi, then in that folder:
+Copy `docker-compose.yaml` to a folder on the Pi, then in that folder:
 
     docker compose pull
     docker compose up -d
