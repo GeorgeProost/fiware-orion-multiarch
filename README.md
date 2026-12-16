@@ -89,3 +89,58 @@ Logs:
 
     docker compose down          # stop, keep data
     docker compose down -v       # stop and delete all broker data
+
+## The cell concept
+
+This Pi setup exists to test a pattern that also runs in production: the
+**broker cell**.
+
+A cell is one context broker (Orion-LD recommended; Orion v2 where an
+organisation already runs it) with its own database, serving a bounded set
+of organisations, one tenant per organisation. Cells are added as demand
+grows instead of growing one broker without limit, so no single broker
+carries every tenant, and a problem in one cell affects only its
+organisations.
+
+Points that make the pattern work:
+
+- **One tenant per organisation**, created only when that organisation
+  actually activates — never pre-provisioned for everyone.
+- **A router in front.** Organisations use one stable address; the router
+  resolves organisation -> cell -> tenant, authenticates the caller, and
+  applies rate limits. Brokers accept traffic only from the router,
+  because Orion itself has no real authentication.
+- **Cells are sized by measurement**, not by counting organisations:
+  entity counts, request rates and latency, monitored with Prometheus and
+  Grafana. When thresholds say a cell is full, new organisations go to a
+  new cell; a heavy organisation can be migrated to its own broker.
+- **The broker is an integration surface**, not the system of record. Keep
+  the master copy in your own database and sync to the tenant; then a cell
+  can be rebuilt or moved without data loss.
+
+The Pi 4 setup above is for testing exactly this: tenant creation,
+entity create/update, subscriptions and webhooks, on a desk, for the price
+of a Pi. It proves the mechanics. Under x86 emulation it says nothing
+about production performance — do not load-test on it.
+
+## A production example
+
+The same cell, in production, on native x86 hardware (no emulation):
+
+- One Kubernetes namespace per cell (k3s is enough), containing Orion-LD,
+  its MongoDB with persistent storage, and nothing else.
+- Network policy: only the router may reach the broker port. The broker is
+  never exposed directly to the internet.
+- Secrets (database credentials, router credentials) in the cluster secret
+  store, never in manifests or images.
+- Prometheus scraping broker and MongoDB metrics; Grafana dashboards per
+  cell with thresholds on tenants, entities, latency and error rate.
+- Backups of the cell database on a schedule, and a rehearsed restore —
+  even though the master copy lives elsewhere, a fast restore beats a
+  full resync.
+- Migration path when a cell fills: export the organisation's tenant,
+  import it into the target cell, repoint the router, verify entity
+  counts. The organisation changes nothing.
+
+That is deliberately all: a cell is a small, boring, repeatable unit.
+Boring is the point — it is what lets you run many of them.
