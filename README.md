@@ -144,3 +144,42 @@ The same cell, in production, on native x86 hardware (no emulation):
 
 That is deliberately all: a cell is a small, boring, repeatable unit.
 Boring is the point — it is what lets you run many of them.
+
+## Native ARM64 findings (2026-12-18)
+
+Official images checked on Docker Hub 2026-12-18:
+`fiware/orion-ld:1.14.0`, `fiware/orion-ld:latest`,
+`telefonicaiot/fiware-orion:4.7.0` and
+`telefonicaiot/fiware-orion:latest` are **amd64 only**.
+A Raspberry Pi 5 does not change that; it only makes
+QEMU emulation faster. There is no official native
+ARM64 Orion or Orion-LD download.
+
+Community image `letsfiware/orion:4.0.0` is native
+arm64 and was proven on a Raspberry Pi 4 on 2026-12-18:
+`/version` reports `"machine": "aarch64"`, and tenant
+isolation works (entity created with
+`Fiware-Service: ES_04093` is visible in that tenant,
+default tenant stays empty). Limits: Orion **v2 only**
+(no NGSI-LD), version 4.0.0 is older than the pinned
+4.7.0, and it is community-maintained.
+
+MongoDB pin matters on Pi 4: `mongo:4.4.18` runs
+natively, while the moving `mongo:4.4` tag dies with
+exit 132 (ARMv8.2 instruction requirement; Pi 4 is
+ARMv8.0, Pi 5 is ARMv8.2 and can run MongoDB 6+).
+
+Entrypoint trap, same as official images: the
+letsfiware entrypoint already adds `-fg -multiservice`;
+adding `-multiservice` again crashes startup with a
+usage error. Pass only `-dbURI mongodb://<mongo>:27017`.
+
+Production direction for an ARM64-only cluster
+(e.g. Raspberry Pi 5 nodes): build Orion-LD and
+Orion v2 natively for ARM64 from official source
+(aarch64 build is supported upstream), publish
+multi-arch images to a registry, and prove tenant
+isolation plus exact entity counts before use.
+Until that build exists, native ARM64 means the
+community v2 image above, and Orion-LD on ARM means
+QEMU emulation.
